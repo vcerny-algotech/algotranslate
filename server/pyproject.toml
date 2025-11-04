@@ -1,0 +1,26 @@
+[project]
+name = "server"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "vcerny-algotech",email = "vcerny@algotech.cz"}
+]
+readme = "README.md"
+requires-python = ">=3.12,<4"
+dependencies = [
+    "fastapi (>=0.121.0,<0.122.0)",
+    "python-dotenv (>=1.2.1,<2.0.0)",
+    "deepl (>=1.23.0,<2.0.0)",
+    "python-jose (>=3.5.0,<4.0.0)",
+    "httpx (>=0.28.1,<0.29.0)",
+    "uvicorn (>=0.38.0,<0.39.0)",
+    "python-multipart (>=0.0.20,<0.0.21)",
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.scripts]
+start = "server:main"

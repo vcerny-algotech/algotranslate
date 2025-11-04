@@ -1,0 +1,189 @@
+<!-- frontend/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Document Translator</title>
+  <style>
+    body {
+      font-family: Arial,
+      sans-serif;
+      margin: 50px;
+      align-items: center;
+    }
+    h1 {
+        text-align: center;
+    }
+    #login {
+      padding: 10px 20px;
+      background-color: #0078d4;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin: auto;
+    }
+    #logout {
+      padding: 10px 20px;
+      background-color: #d40000;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin: auto;
+    }
+    #message {
+      margin-top: 20px;
+    }
+    input, select, button {
+      display: block;
+      max-width: 500px;
+      width: 100%;
+      margin: 15px 0;
+      padding: 10px;
+      align-self: center;
+    }
+    .container {
+      max-width: 500px;
+      margin: auto;
+    }
+  </style>
+</head>
+<body>
+<h1>Algotech Document Translator</h1>
+<button id="login">Login with Microsoft</button>
+<button id="logout" style="display: none;">Logout</button>
+<div id="message"></div>
+
+<div class="container" id="authorized_container" style="display: none;">
+  <form id="translate-form">
+    <label for="file">Choose a document to translate:</label>
+    <input type="file" id="file" name="file" accept=".docx,.pptx,.xlsx,.pdf,.html,.txt,.xlf,.srt" required>
+
+    <label for="target_lang">Select target language:</label>
+    <select id="target_lang" name="target_lang" required>
+      <option value="">--Select Language--</option>
+      <option value="CS">Czech</option>
+      <option value="EN-GB">English (British)</option>
+      <option value="EN-US">English (American)</option>
+      <option value="AR">Arabic</option>
+      <option value="BG">Bulgarian</option>
+      <option value="DA">Danish</option>
+      <option value="DE">German</option>
+      <option value="EL">Greek</option>
+      <option value="ES">Spanish</option>
+      <option value="ET">Estonian</option>
+      <option value="FI">Finnish</option>
+      <option value="FR">French</option>
+      <option value="HU">Hungarian</option>
+      <option value="ID">Indonesian</option>
+      <option value="IT">Italian</option>
+      <option value="JA">Japanese</option>
+      <option value="KO">Korean</option>
+      <option value="LT">Lithuanian</option>
+      <option value="LV">Latvian</option>
+      <option value="NB">Norwegian Bokmål</option>
+      <option value="NL">Dutch</option>
+      <option value="PL">Polish</option>
+      <option value="PT-BR">Portuguese (Brazilian)</option>
+      <option value="PT-PT">Portuguese (non-Brazilian)</option>
+      <option value="RO">Romanian</option>
+      <option value="RU">Russian</option>
+      <option value="SK">Slovak</option>
+      <option value="SL">Slovenian</option>
+      <option value="SV">Swedish</option>
+      <option value="TR">Turkish</option>
+      <option value="UK">Ukrainian</option>
+      <option value="ZH-HANS">Chinese (simplified)</option>
+      <option value="ZH-HANT">Chinese (traditional)</option>
+    </select>
+
+    <button type="submit">Translate</button>
+  </form>
+  <div id="status"></div>
+</div>
+<script src="script.js"></script>
+<script src="https://alcdn.msauth.net/browser/2.31.0/js/msal-browser.min.js"></script>
+<script>
+  // Azure AD Client ID
+  const clientId = '<FILL_IN>';
+  // Tenant ID
+  const tenantId = '<FILL_IN>';
+  // Redirect URI (this webpage)
+  const redirectUri = '<FILL_IN>';
+
+  // Configuration for MSAL
+  const msalConfig = {
+    auth: {
+      clientId: clientId,
+      authority: "https://login.microsoftonline.com/" + tenantId,
+      redirectUri: redirectUri,
+    },
+  };
+
+  const loginRequest = {
+    scopes: ["User.Read"]
+  };
+
+  const msalInstance = new msal.PublicClientApplication(msalConfig);
+
+  const loginButton = document.getElementById('login');
+  const logoutButton = document.getElementById('logout');
+  const messageDiv = document.getElementById('message');
+
+  const containerDiv = document.getElementById('authorized_container');
+
+  loginButton.addEventListener('click', () => {
+    msalInstance.loginRedirect(loginRequest)
+            .then(response => {
+              console.log('id_token acquired at: ' + new Date().toString());
+              showProtectedContent();
+              logoutButton.style.display = 'block';
+              loginButton.style.display = 'none';
+            })
+            .catch(error => {
+              console.error(error);
+            });
+  });
+
+  logoutButton.addEventListener('click', () => {
+    msalInstance.logoutPopup().then(() => {
+      messageDiv.innerHTML = '';
+      logoutButton.style.display = 'none';
+      loginButton.style.display = 'block';
+    });
+  });
+
+  function showProtectedContent() {
+    containerDiv.style.display = 'block';
+    logoutButton.style.display = 'block';
+    loginButton.style.display = 'none';
+  }
+
+  function hideProtectedContent() {
+    containerDiv.style.display = 'none';
+    logoutButton.style.display = 'none';
+    loginButton.style.display = 'block';
+  }
+
+  // Handle redirect response (if using redirect flow)
+  msalInstance.handleRedirectPromise()
+          .then(response => {
+            if (response) {
+              showProtectedContent(response.account); // Show content on redirect
+              logoutButton.style.display = 'block';
+              loginButton.style.display = 'none';
+            } else {
+              const currentAccount = msalInstance.getAllAccounts()[0];
+              if (currentAccount) {
+                showProtectedContent(currentAccount); // Show content if already logged in
+              } else {
+                hideProtectedContent(); // Hide content if not logged in
+              }
+            }
+          })
+          .catch(error => {
+            console.error(error);
+            hideProtectedContent(); // Hide content if there's an error
+          });
+</script>
+</body>
+</html>
